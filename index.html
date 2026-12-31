@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DayFund — PesoCal v27</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#701116" />
+  <style>
+    :root {
+      --bg-deep: #2a0509;
+      --bg-mid: #4a0a12;
+      --crimson: #701116;
+      --crimson-bright: #a4191d;
+      --card-bg: rgba(58, 9, 14, 0.88);
+      --border-gold: #f3e8e2;
+      --gold: #facc15;
+      --gold-soft: #fde68a;
+      --mint: #4ade80;
+      --ink: #ffffff;
+      --ink-muted: #f5d6d8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #6b1118 0%, var(--bg-deep) 72%);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding-bottom: 92px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: rgba(42, 5, 9, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(243, 232, 226, 0.18);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      width: 100%;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+
+    .tab-btn {
+      flex: 1 0 auto;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 232, 226, 0.25);
+      background: rgba(112, 17, 22, 0.55);
+      color: var(--ink-muted);
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: linear-gradient(180deg, var(--crimson-bright), var(--crimson));
+      color: var(--gold-soft);
+      border-color: var(--gold);
+    }
+
+    .app-shell {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Locked Home Shell */
+    #tab-home.home-locked-shell {
+      --home-frame-border: #f3e8e2;
+      --home-frame-bg: linear-gradient(180deg, rgba(164, 25, 29, 0.92), rgba(94, 13, 18, 0.96));
+      --home-card-bg: rgba(65, 8, 12, 0.58);
+      --home-pill-bg: #5e0d12;
+      --home-gold: #facc15;
+      --home-ink: #ffffff;
+      --home-ink-soft: #fde68a;
+      --home-mint: #4ade80;
+      --home-tile-bg: linear-gradient(180deg, #a4191d, #701116);
+      isolation: isolate;
+      contain: layout style;
+    }
+
+    .home-frame {
+      border: 2.5px solid var(--home-frame-border, #f3e8e2);
+      border-radius: 26px;
+      padding: 14px;
+      background: var(--home-frame-bg, linear-gradient(180deg, rgba(164, 25, 29, 0.92), rgba(94, 13, 18, 0.96)));
+      display: grid;
+      gap: 12px;
+    }
+
+    .home-pills {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--home-pill-bg, #5e0d12);
+      border: 1.5px solid var(--home-frame-border, #f3e8e2);
+      color: var(--home-ink-soft, #fde68a);
+      font-weight: 800;
+      font-size: 0.8rem;
+    }
+
+    .mascot-card {
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      border-radius: 20px;
+      padding: 12px;
+      background: var(--home-card-bg, rgba(65, 8, 12, 0.58));
+      display: grid;
+      grid-template-columns: 68px 1fr;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .mascot-box {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: #fffaf6;
+      border: 2.5px solid var(--home-gold, #facc15);
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1.5px solid rgba(243, 232, 226, 0.35);
+      border-radius: 20px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .streak-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .streak-pill, .date-pill {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(112, 17, 22, 0.9);
+      border: 1.5px solid var(--gold);
+      color: var(--gold-soft);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .stat-tile {
+      background: rgba(42, 5, 9, 0.72);
+      border: 1px solid rgba(243, 232, 226, 0.25);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-tile .val { font-size: 1.05rem; font-weight: 800; color: var(--gold); }
+    .stat-tile .lbl { font-size: 0.75rem; color: var(--ink-muted); }
+
+    .cal-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 8px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-gold);
+      background: var(--crimson);
+      color: var(--ink);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn.gold {
+      background: var(--gold);
+      color: #3a090e;
+      border-color: #fff3b0;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cal-day {
+      min-height: 62px;
+      border-radius: 12px;
+      border: 1px solid rgba(243, 232, 226, 0.25);
+      background: rgba(42, 5, 9, 0.65);
+      color: var(--ink);
+      padding: 6px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .cal-day.saved { border-color: var(--mint); background: rgba(20, 83, 45, 0.45); }
+    .cal-day.today { outline: 2px solid var(--gold); }
+    .cal-day .num { font-weight: 800; font-size: 0.85rem; }
+    .cal-day .amt { font-size: 0.72rem; color: var(--gold-soft); }
+
+    /* Receipt Modal (Strictly Read-Only, Clean & Simple) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .receipt-card {
+      width: 100%;
+      max-width: 360px;
+      background: #fffaf5;
+      color: #2d090d;
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      border: 3px solid var(--crimson);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+    .receipt-amount {
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: var(--crimson);
+      margin: 8px 0 6px;
+    }
+    .receipt-breakdown {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #4a1419;
+      margin-bottom: 12px;
+    }
+    .receipt-datetime {
+      font-size: 0.85rem;
+      color: #6b3b3f;
+      margin-bottom: 16px;
+    }
+
+    /* Floating 3-Icon Dock */
+    .dock {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dock-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: 2px solid var(--gold);
+      background: var(--crimson);
+      color: var(--ink);
+      font-size: 1.2rem;
+      cursor: pointer;
+      position: relative;
+    }
+    .dock-badge {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--gold);
+      color: #2a0509;
+      font-size: 0.7rem;
+      font-weight: 900;
+      padding: 1px 5px;
+      border-radius: 999px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .list-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(42, 5, 9, 0.65);
+      border: 1px solid rgba(243, 232, 226, 0.2);
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <nav class="tabs" role="tablist" aria-label="DayFund sections">
+      <button class="tab-btn" data-tab="home" role="tab">Home</button>
+      <button class="tab-btn active" data-tab="calendar" role="tab">Calendar</button>
+      <button class="tab-btn" data-tab="charts" role="tab">Charts</button>
+      <button class="tab-btn" data-tab="wallets" role="tab">Wallets</button>
+      <button class="tab-btn" data-tab="awards" role="tab">Awards</button>
+      <button class="tab-btn" data-tab="options" role="tab">Options</button>
+    </nav>
+  </header>
+
+  <main class="app-shell">
+    <section id="tab-home" class="tab-panel home-locked-shell" data-home-locked="true">
+      <div class="home-frame">
+        <div class="home-pills">
+          <span class="pill-badge" id="home-pht-clock">PHT --:--</span>
+          <span class="pill-badge" id="home-vault-total">Vault: ₱0</span>
+        </div>
+        <div class="mascot-card">
+          <div class="mascot-box">🐷</div>
+          <div>
+            <h2 id="home-greeting">Kumusta!</h2>
+            <p id="home-quote" style="font-size:0.9rem;color:var(--home-ink-soft);margin-top:4px;">Small daily pesos build big freedom.</p>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn gold" id="btn-use-goal">Use Today's Goal (PHT Guard)</button>
+          <button class="btn" id="btn-new-quote">New Quote</button>
+        </div>
+        <div class="summary-strip" style="margin-bottom:0;">
+          <div class="stat-tile"><div class="val" id="home-target">₱10</div><div class="lbl">Today's Target</div></div>
+          <div class="stat-tile"><div class="val" id="home-saved">₱0</div><div class="lbl">Today's Saved</div></div>
+          <div class="stat-tile"><div class="val" id="home-streak">0d</div><div class="lbl">Streak</div></div>
+          <div class="stat-tile"><div class="val" id="home-month">₱0</div><div class="lbl">Month Total</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-calendar" class="tab-panel active">
+      <div class="streak-bar">
+        <div class="streak-pill" id="cal-streak-pill">🔥 0-Day Streak</div>
+        <div class="date-pill" id="cal-date-pill">PHT --- --, ----</div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="stat-tile"><div class="val" id="sum-days">0</div><div class="lbl">Saved Days</div></div>
+        <div class="stat-tile"><div class="val" id="sum-total">₱0</div><div class="lbl">Month Total</div></div>
+        <div class="stat-tile"><div class="val" id="sum-best">₱0</div><div class="lbl">Best Day</div></div>
+        <div class="stat-tile"><div class="val" id="sum-missed">0</div><div class="lbl">Zero/Missed</div></div>
+      </div>
+
+      <div class="card">
+        <div class="cal-controls">
+          <button class="btn" id="cal-prev">◀</button>
+          <strong id="cal-month-label">Month Year</strong>
+          <button class="btn" id="cal-next">▶</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-charts" class="tab-panel">
+      <div class="card">
+        <h3>Endless Savings Jar & Analytics</h3>
+        <p id="charts-summary" style="margin-top:6px;color:var(--ink-muted);">Total Vault: ₱0</p>
+      </div>
+    </section>
+
+    <section id="tab-wallets" class="tab-panel">
+      <div class="card">
+        <h3>5 Philippine Wallets</h3>
+        <div id="wallets-list" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-awards" class="tab-panel">
+      <div class="card">
+        <h3>Milestones & Awards</h3>
+        <div id="awards-list" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-options" class="tab-panel">
+      <div class="card">
+        <h3>Options & Local Data</h3>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+          <button class="btn" id="btn-export-csv">Export CSV</button>
+          <button class="btn" id="btn-reset-all">Reset All</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Read-Only Receipt Modal -->
+  <div class="modal-backdrop" id="receipt-modal" role="dialog" aria-modal="true" aria-label="Receipt">
+    <div class="receipt-card">
+      <div style="font-size:0.78rem;letter-spacing:0.08em;text-transform:uppercase;font-weight:800;color:#701116;">DayFund Receipt</div>
+      <div class="receipt-amount" id="rcpt-amount">₱0</div>
+      <div class="receipt-breakdown" id="rcpt-breakdown">Savings ₱0 + Bonus ₱0 + Ang Pao ₱0</div>
+      <div class="receipt-datetime" id="rcpt-datetime">--- --, ---- · --:-- PHT</div>
+      <button class="btn" style="width:100%;" id="rcpt-close">Close</button>
+    </div>
+  </div>
+
+  <!-- Lower-Right 3-Icon Floating Dock -->
+  <div class="dock" aria-label="Quick actions">
+    <button class="dock-btn" id="dock-joke" title="Piggy Joke">🐷</button>
+    <button class="dock-btn" id="dock-angpao" title="Daily PHT Ang Pao">🧧</button>
+    <button class="dock-btn" id="dock-alerts" title="Alerts">🔔<span class="dock-badge" id="alert-count">0</span></button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pesocal_clean_v27';
+    const WALLETS = ['GCash', 'Maya', 'SeaBank', 'GoTyme', 'Cash'];
+    const QUOTES = [
+      'Small daily pesos build big freedom.',
+      'Consistency beats intensity every single day.',
+      'Future you will thank today’s ₱10.'
+    ];
+
+    const memoryStore = {};
+    function safeGet(key) {
+      try { return localStorage.getItem(key); } catch (_) { return memoryStore[key] || null; }
+    }
+    function safeSet(key, val) {
+      try { localStorage.setItem(key, val); } catch (_) { memoryStore[key] = val; }
+    }
+
+    function getPhtNow() {
+      const now = new Date();
+      const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Manila',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false
+      }).formatToParts(now);
+      const map = Object.fromEntries(parts.map(p => [p.type, p.value]));
+      return {
+        dateKey: `${map.year}-${map.month}-${map.day}`,
+        year: Number(map.year),
+        month: Number(map.month) - 1,
+        day: Number(map.day),
+        timeStr: `${map.hour}:${map.minute} PHT`
+      };
+    }
+
+    function defaultState() {
+      const pht = getPhtNow();
+      return {
+        entries: {},
+        lastGoalClaimPht: null,
+        lastAngPaoPht: null,
+        quoteIndex: 0,
+        viewYear: pht.year,
+        viewMonth: pht.month,
+        alertsUnread: 1
+      };
+    }
+
+    let state = (() => {
+      try {
+        const raw = safeGet(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch (_) {
+        return defaultState();
+      }
+    })();
+
+    function saveState() {
+      safeSet(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function computeStreak(entries) {
+      const pht = getPhtNow();
+      let streak = 0;
+      const base = new Date(Date.UTC(pht.year, pht.month, pht.day));
+      for (let i = 0; i < 365; i++) {
+        const d = new Date(base.getTime() - i * 86400000);
+        const key = d.toISOString().slice(0, 10);
+        const e = entries[key];
+        const total = e ? (e.savings || 0) + (e.bonus || 0) + (e.angpao || 0) : 0;
+        if (total > 0) streak++;
+        else if (i === 0) continue;
+        else break;
+      }
+      return streak;
+    }
+
+    function renderAll() {
+      const pht = getPhtNow();
+      const streak = computeStreak(state.entries);
+      const formattedDate = new Intl.DateTimeFormat('en-PH', {
+        timeZone: 'Asia/Manila', month: 'short', day: 'numeric', year: 'numeric'
+      }).format(new Date());
+
+      document.getElementById('home-pht-clock').textContent = `PHT ${pht.timeStr}`;
+      document.getElementById('home-quote').textContent = QUOTES[state.quoteIndex % QUOTES.length];
+      document.getElementById('home-streak').textContent = `${streak}d`;
+      document.getElementById('cal-streak-pill').textContent = `🔥 ${streak}-Day Streak`;
+      document.getElementById('cal-date-pill').textContent = `PHT ${formattedDate}`;
+      document.getElementById('alert-count').textContent = String(state.alertsUnread || 0);
+
+      const allTotals = Object.values(state.entries).reduce(
+        (acc, e) => acc + (e.savings || 0) + (e.bonus || 0) + (e.angpao || 0), 0
+      );
+      document.getElementById('home-vault-total').textContent = `Vault: ₱${allTotals}`;
+      document.getElementById('charts-summary').textContent = `Total Vault: ₱${allTotals}`;
+
+      const todayEntry = state.entries[pht.dateKey] || { savings: 0, bonus: 0, angpao: 0 };
+      const todayTotal = (todayEntry.savings || 0) + (todayEntry.bonus || 0) + (todayEntry.angpao || 0);
+      document.getElementById('home-saved').textContent = `₱${todayTotal}`;
+
+      // Calendar grid
+      const y = state.viewYear;
+      const m = state.viewMonth;
+      const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(Date.UTC(y, m, 1)));
+      document.getElementById('cal-month-label').textContent = monthLabel;
+
+      const daysInMonth = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      const grid = document.getElementById('cal-grid');
+      grid.innerHTML = '';
+
+      let savedDays = 0, monthTotal = 0, bestDay = 0, zeroDays = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const e = state.entries[key] || { savings: 0, bonus: 0, angpao: 0 };
+        const total = (e.savings || 0) + (e.bonus || 0) + (e.angpao || 0);
+        if (total > 0) { savedDays++; monthTotal += total; bestDay = Math.max(bestDay, total); }
+        else zeroDays++;
+
+        const btn = document.createElement('button');
+        btn.className = `cal-day ${total > 0 ? 'saved' : ''} ${key === pht.dateKey ? 'today' : ''}`;
+        btn.innerHTML = `<span class="num">${d}</span><span class="amt">${total > 0 ? '₱' + total : '—'}</span>`;
+        btn.addEventListener('click', () => openReceipt(key, e, pht.timeStr));
+        grid.appendChild(btn);
+      }
+
+      document.getElementById('sum-days').textContent = String(savedDays);
+      document.getElementById('sum-total').textContent = `₱${monthTotal}`;
+      document.getElementById('sum-best').textContent = `₱${bestDay}`;
+      document.getElementById('sum-missed').textContent = String(zeroDays);
+      document.getElementById('home-month').textContent = `₱${monthTotal}`;
+
+      // Wallets
+      const walletsEl = document.getElementById('wallets-list');
+      walletsEl.innerHTML = WALLETS.map((w, idx) => {
+        const bal = idx === 0 ? allTotals : 0;
+        return `<div class="list-row"><strong>${w}</strong><span>₱${bal}</span></div>`;
+      }).join('');
+
+      // Awards
+      const awardsEl = document.getElementById('awards-list');
+      const milestones = [1, 3, 7, 14, 30];
+      awardsEl.innerHTML = milestones.map(ms =>
+        `<div class="list-row"><span>${ms}-Day Streak Badge</span><span>${streak >= ms ? 'Unlocked' : 'Locked'}</span></div>`
+      ).join('');
+    }
+
+    function openReceipt(dateKey, entry, timeStr) {
+      const savings = entry.savings || 0;
+      const bonus = entry.bonus || 0;
+      const angpao = entry.angpao || 0;
+      const total = savings + bonus + angpao;
+      document.getElementById('rcpt-amount').textContent = `₱${total}`;
+      document.getElementById('rcpt-breakdown').textContent = `Savings ₱${savings} + Bonus ₱${bonus} + Ang Pao ₱${angpao}`;
+      document.getElementById('rcpt-datetime').textContent = `${dateKey} · ${timeStr}`;
+      document.getElementById('receipt-modal').classList.add('open');
+    }
+
+    document.getElementById('rcpt-close').addEventListener('click', () => {
+      document.getElementById('receipt-modal').classList.remove('open');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${target}`));
+      });
+    });
+
+    document.getElementById('btn-use-goal').addEventListener('click', () => {
+      const pht = getPhtNow();
+      if (state.lastGoalClaimPht === pht.dateKey) return;
+      const cur = state.entries[pht.dateKey] || { savings: 0, bonus: 0, angpao: 0 };
+      cur.savings += 10;
+      state.entries[pht.dateKey] = cur;
+      state.lastGoalClaimPht = pht.dateKey;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btn-new-quote').addEventListener('click', () => {
+      state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('cal-prev').addEventListener('click', () => {
+      state.viewMonth--;
+      if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('cal-next').addEventListener('click', () => {
+      state.viewMonth++;
+      if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('dock-angpao').addEventListener('click', () => {
+      const pht = getPhtNow();
+      if (state.lastAngPaoPht === pht.dateKey) return;
+      const drop = Math.floor(Math.random() * 46) + 5;
+      const cur = state.entries[pht.dateKey] || { savings: 0, bonus: 0, angpao: 0 };
+      cur.angpao += drop;
+      state.entries[pht.dateKey] = cur;
+      state.lastAngPaoPht = pht.dateKey;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('dock-joke').addEventListener('click', () => {
+      state.quoteIndex = (state.quoteIndex + 1) % QUOTES.length;
+      renderAll();
+    });
+
+    document.getElementById('dock-alerts').addEventListener('click', () => {
+      state.alertsUnread = 0;
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById('btn-export-csv').addEventListener('click', () => {
+      const rows = ['date,savings,bonus,angpao,total'];
+      Object.entries(state.entries).forEach(([k, e]) => {
+        const s = e.savings || 0, b = e.bonus || 0, a = e.angpao || 0;
+        rows.push(`${k},${s},${b},${a},${s + b + a}`);
+      });
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'dayfund-pesocal-v27.csv';
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      state = defaultState();
+      saveState();
+      renderAll();
+    });
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    renderAll();
+  </script>
+</body>
+</html>
